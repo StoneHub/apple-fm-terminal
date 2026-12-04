@@ -99,3 +99,16 @@ Cleanup owner: Terminal task. Remove build/compiler/download/staging/test output
 after final readback. Keep only final dist/ candidates/checksums for Monroe's
 review until replaced or publication is cancelled. No temporary test runtime or
 service should survive this task.
+
+## December 4 release checkpoint
+
+The public release is still v0.1.0 (legacy autocomplete). The v0.3.0-preview.1
+Terminal Ask candidate is not published. The local signing inventory has no
+Developer ID Application identity for the intended maintainer; an Apple
+Development identity is not sufficient. Keep the October unsigned artifacts in
+dist/ as local reference only; they also predate the trigger-key fix on main.
+
+Next action (Terminal maintainer, [#17](https://github.com/StoneHub/apple-fm-terminal/issues/17)):
+provide the intended Developer ID Application identity and notarytool profile,
+then rebuild from current main and verify notarization, quarantined second-Mac
+installation and SSH behavior before publishing the preview.

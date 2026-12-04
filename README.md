@@ -184,12 +184,17 @@ removing restores the captured binding even if the setting changed meanwhile.
 
 ## Apple FM and Safari projects
 
-These projects work independently and share optional local integrations:
+Part of the [Apple FM developer tools](https://monroes.tech/work/apple-fm/) family. These projects work independently and share optional local integrations:
 
 - [Apple FM Swift](https://github.com/StoneHub/apple-fm-swift): native on-device FoundationModels library and helper.
+- [Apple FM ACP](https://github.com/StoneHub/apple-fm-acp): offline, read-only ACP agent for T3 Code and Xcode.
 - [Apple FM Terminal](https://github.com/StoneHub/apple-fm-terminal): request-only shell assistance with reviewed insertion and separate execution.
 - [Apple FM VS Code](https://github.com/StoneHub/apple-fm-vscode): local inline suggestions, refactors and explicit image questions.
 - [Safari Agent](https://github.com/StoneHub/safari-agent): agent browser tools with explicit tab access and an optional read-only Apple FM client.
 - [Android OTP for Safari](https://github.com/StoneHub/android-otp-for-safari): a separate Android-to-Safari verification-code workflow.
 
-Read each repository's requirements and release notes before installing. Public source, downloadable artifacts, signing/notarization and successful installation are separate milestones. The [showcase concept](https://github.com/StoneHub/safari-agent/blob/main/docs/showcase-concept.md) proposes a shared directory; no new hosted site is implied.
+Read each repository's requirements and release notes before installing. Public source, downloadable artifacts, signing/notarization and successful installation are separate milestones.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
