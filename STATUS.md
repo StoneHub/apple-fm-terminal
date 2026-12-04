@@ -107,6 +107,9 @@ Terminal Ask candidate is not published. The local signing inventory has no
 Developer ID Application identity for the intended maintainer; an Apple
 Development identity is not sufficient. Keep the October unsigned artifacts in
 dist/ as local reference only; they also predate the trigger-key fix on main.
+Current main built successfully and passed all 13 shell checks, the packaging
+regression and the trigger-binding PTY replay (`./pty-bindings.exp`). Temporary
+build and staging outputs were removed; the old dist/ candidate was untouched.
 
 Next action (Terminal maintainer, [#17](https://github.com/StoneHub/apple-fm-terminal/issues/17)):
 provide the intended Developer ID Application identity and notarytool profile,
