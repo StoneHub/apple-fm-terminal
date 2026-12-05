@@ -4,39 +4,47 @@ Ask questions in your normal zsh session using Apple's on-device model. Review a
 explanation and one proposed command, press **Tab to insert**, and press **Enter
 separately to execute**. Jot is not required.
 
-## Downloadable preview candidate
+## Install the preview
 
-Version **0.3.0-preview.1** is prepared locally; it is **not published**. The latest
-public 0.1.0 release is the older autocomplete prototype, not this experience.
+Version **0.3.0-preview.1** is a GitHub prerelease. The latest stable release,
+0.1.0, is the older autocomplete prototype, not this experience.
 
-Runtime requirements: **macOS 26 or later**, **Apple Silicon**, native execution
-(not Rosetta), zsh, and Apple Intelligence enabled with its model downloaded.
+Requirements: **macOS 26 or later**, **Apple Silicon**, native execution (not
+Rosetta), zsh, and Apple Intelligence enabled with its model downloaded.
 **No Xcode, developer tools, Python installation, Jot, or paid API account is
-required by users.** A private CPython runtime is included in this package.
-
-After publication, the normal workflow will be:
-
-1. Download the preview disk image and open it.
-2. Open **Install.command** to start the Terminal setup wizard.
-3. Review the managed shell changes and enable setup.
-4. Open a new Terminal tab and type `ask "How can I list attached disks?"`.
-5. Review the proposal, press Tab to insert it, then Enter to run it.
-
-For local candidate review, the same wizard is available in the staged folder:
+required.** A private CPython runtime is included in the package.
 
 ```sh
-./build/package/Install.command
-# Or install the exact archive with its checksum:
-sh dist/install.sh --archive dist/apple-fm-terminal.tar.gz --checksums dist/SHA256SUMS
+sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.1/install.sh)"
 ```
 
-The current local candidate has not completed Developer ID signing and
-notarization. It must complete those steps before public distribution; the
-release procedure is in [docs/preview-release.md](docs/preview-release.md).
+The script downloads the package from the same prerelease, verifies its SHA-256
+against the release's `SHA256SUMS`, refuses archives with unsafe paths or links,
+and starts the setup wizard. Then:
+
+1. Review the managed shell changes the wizard shows and confirm them.
+2. Open a new Terminal tab and type `ask "How can I list attached disks?"`.
+3. Review the proposal, press Tab to insert it, then Enter to run it.
+
+To remove everything: `apple-fm-terminal uninstall`.
+
+**This preview is not signed with a Developer ID and is not notarized by Apple.**
+Its binaries carry ad-hoc signatures only. That is why it is installed by a
+script you can read first, not from a double-clickable download. A notarized
+disk image is planned and tracked in
+[#17](https://github.com/StoneHub/apple-fm-terminal/issues/17); the procedure is
+in [docs/preview-release.md](docs/preview-release.md).
+
 The installer checks hardware and OS support before unpacking and checks model
 readiness before changing shell files. If Apple Intelligence is not ready, finish
 setup in System Settings and run `apple-fm-terminal setup` again. Uninstall also
 works when shell setup was cancelled or model readiness prevented activation.
+
+From a source checkout, the same wizard installs a locally built archive:
+
+```sh
+sh dist/install.sh --archive dist/apple-fm-terminal.tar.gz --checksums dist/SHA256SUMS
+```
 
 The install wizard previews and confirms the managed shell changes. `--yes`
 applies that displayed setup without prompting. It installs the package under

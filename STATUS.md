@@ -115,3 +115,11 @@ Next action (Terminal maintainer, [#17](https://github.com/StoneHub/apple-fm-ter
 provide the intended Developer ID Application identity and notarytool profile,
 then rebuild from current main and verify notarization, quarantined second-Mac
 installation and SSH behavior before publishing the preview.
+
+## December 4 decision: script-install prerelease
+
+Monroe chose to publish 0.3.0-preview.1 as a script-install GitHub prerelease
+and defer the notarized disk image. Signing, notarization and the second-Mac
+trial stay open in #17 as gates for the disk image only. README and
+docs/preview-release.md describe the script route; artifacts are rebuilt from
+current main before upload.

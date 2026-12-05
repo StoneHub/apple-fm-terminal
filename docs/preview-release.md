@@ -1,7 +1,29 @@
 # Downloadable preview release preparation
 
-Owner: Terminal maintainer. Version: 0.3.0-preview.1. Publication remains on hold.
+Owner: Terminal maintainer. Version: 0.3.0-preview.1.
 No release/tag/assets are created by the preparation scripts.
+
+## Script-install prerelease (current route)
+
+Decided 2026-12-04: the preview is published first as a GitHub prerelease that
+users install with `install.sh` over curl. The documented form is
+`sh -c "$(curl ...)"`, not `curl ... | sh`: piped, the wizard has no terminal
+to read its confirmation from and stops after unpacking. Files fetched by curl carry no
+quarantine attribute, so this route does not depend on Developer ID signing or
+notarization, and the README says plainly that the package has neither.
+
+1. Rebuild from current main with `./scripts/prepare-preview.sh` and no signing
+   variables set.
+2. Run the checks in "Prepare and validate locally" against the new `dist/`.
+3. With the maintainer's authorization, create prerelease `v0.3.0-preview.1`
+   and upload `apple-fm-terminal.tar.gz`, the versioned archive, `install.sh`
+   and a `SHA256SUMS` that lists only uploaded files. Do not upload the
+   unsigned disk image.
+4. Read back: run the README's install command into an isolated HOME and confirm
+   `apple-fm-terminal doctor` reports this version.
+
+The signing, notarization and second-Mac sections below apply to the later
+disk-image download and are not gates for the script install.
 
 ## Candidate contents and ownership
 
