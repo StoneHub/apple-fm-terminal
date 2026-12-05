@@ -245,6 +245,23 @@ class Checks(unittest.TestCase):
         self.assertNotIn("Proposed command", result)
         self.assertNotIn("\r\nFM_EXECUTED", result)
 
+    def test_follow_up_sees_earlier_exchange_until_cleared(self):
+        t = self.terminal
+        self.assertIn("Answered on this Mac in", t.command('ask "first question"'))
+        t.command('ask "and the second"')
+        earlier = t.calls()[1]["earlier_exchanges"]
+        self.assertEqual([e["question"] for e in earlier], ["first question"])
+        self.assertEqual(earlier[0]["proposed_command"], "printf FM_EXECUTED")
+        self.assertIn("first question", t.command("ask --context"))
+        t.command("ask --clear")
+        t.command('ask "third"')
+        self.assertEqual(t.calls()[2]["earlier_exchanges"], [])
+        t.command("ask --pause")
+        t.command('ask "asked while paused"')
+        t.command("ask --resume")
+        t.command('ask "after resume"')
+        self.assertEqual(t.calls()[4]["earlier_exchanges"], [])
+
     def test_pause_and_nested_shell_context(self):
         t = self.terminal
         t.command("print BEFORE_PAUSE")

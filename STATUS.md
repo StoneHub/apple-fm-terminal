@@ -123,3 +123,10 @@ and defer the notarized disk image. Signing, notarization and the second-Mac
 trial stay open in #17 as gates for the disk image only. README and
 docs/preview-release.md describe the script route; artifacts are rebuilt from
 current main before upload.
+
+## December 4: 0.3.0-preview.2
+
+Adds follow-up questions (the last three exchanges, memory only, cleared by
+`ask --clear` and `--pause`) and an "Answered on this Mac in N s." line.
+0.3.0-preview.1 was never published; preview.2 is the first public preview.
+

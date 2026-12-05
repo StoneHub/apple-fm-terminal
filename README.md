@@ -6,7 +6,7 @@ separately to execute**. Jot is not required.
 
 ## Install the preview
 
-Version **0.3.0-preview.1** is a GitHub prerelease. The latest stable release,
+Version **0.3.0-preview.2** is a GitHub prerelease. The latest stable release,
 0.1.0, is the older autocomplete prototype, not this experience.
 
 Requirements: **macOS 26 or later**, **Apple Silicon**, native execution (not
@@ -15,7 +15,7 @@ Rosetta), zsh, and Apple Intelligence enabled with its model downloaded.
 required.** A private CPython runtime is included in the package.
 
 ```sh
-sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.1/install.sh)"
+sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.2/install.sh)"
 ```
 
 The script downloads the package from the same prerelease, verifies its SHA-256
@@ -120,9 +120,12 @@ to generation logs. One private temporary directory contains only the session
 socket and is removed on normal exit. A forced kill can leave that small directory
 behind; it contains no retained context. Apple's own model memory is separate.
 
+The last three questions with their answers and proposed commands are also kept
+in memory, so a follow-up such as `ask "and for the other disk?"` is understood.
+
 `ask --context` shows what will be included; `ask --clear` forgets it. `--pause`
-clears context and stops capture until `--resume`. Help answers and previews are
-excluded from future context. Nested shells, SSH sessions and common full-screen
+clears context and stops capture until `--resume`. Help output shown in the
+terminal is not captured as command output. Nested shells, SSH sessions and common full-screen
 programs are excluded from the parent shell's capture. Script output can be
 included as output of the top-level script invocation, but scripts do not invoke
 help or run model requests. There is no general secret detector: pause before
