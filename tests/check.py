@@ -256,6 +256,11 @@ class Checks(unittest.TestCase):
         t.command("ask --clear")
         t.command('ask "third"')
         self.assertEqual(t.calls()[2]["earlier_exchanges"], [])
+        t.command("ask --pause")
+        t.command('ask "asked while paused"')
+        t.command("ask --resume")
+        t.command('ask "after resume"')
+        self.assertEqual(t.calls()[4]["earlier_exchanges"], [])
 
     def test_pause_and_nested_shell_context(self):
         t = self.terminal

@@ -135,6 +135,14 @@ class Session:
             result.pop(0)
         return result
 
+    def earlier(self):
+        with self.lock:
+            result = [] if self.paused else list(self.exchanges)
+        # Escaped length, as the model helper counts it; oldest goes first.
+        while result and len(json.dumps(result)) > 2500:
+            result.pop(0)
+        return result
+
     def clear(self):
         with self.lock:
             self.events.clear()
@@ -162,7 +170,7 @@ class Session:
         prompt = json.dumps({"system": platform.platform(), "shell": "zsh",
                              "current_directory": request.get("cwd", "")[:1000], "available_tools": available,
                              "known_examples": EXAMPLES, "session_context": context,
-                             "earlier_exchanges": list(self.exchanges), "user_request": question})
+                             "earlier_exchanges": self.earlier(), "user_request": question})
         job = subprocess.Popen([self.model],
                                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                start_new_session=True)
@@ -203,8 +211,9 @@ class Session:
             if reason:
                 explanation += "\n" + reason
             with self.lock:
-                self.exchanges.append({"question": request.get("question", "")[:300] or "(asked about the last command)",
-                                       "answer": explanation[:600], "proposed_command": command})
+                if not self.paused:
+                    self.exchanges.append({"question": request.get("question", "")[:300] or "(asked about the last command)",
+                                           "answer": explanation[:600], "proposed_command": command})
             return {"explanation": explanation, "command": command, "context_count": len(context),
                     "seconds": round(time.monotonic() - started, 1)}
         finally:
@@ -266,7 +275,7 @@ def serve(listener, session):
                 request = json.loads(data)
                 action = request.get("action")
                 if action == "context":
-                    response = {"context": session.snapshot(), "exchanges": list(session.exchanges)}
+                    response = {"context": session.snapshot(), "exchanges": session.earlier()}
                 elif action == "clear":
                     session.clear()
                     response = {"explanation": "Session context cleared.", "command": ""}
