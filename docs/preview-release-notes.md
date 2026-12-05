@@ -9,8 +9,12 @@ inserts it, and a separate Enter executes it. Normal completion remains availabl
 Scripts never trigger help. Recent bounded session context stays in memory.
 
 Requires a native Apple Silicon Mac running macOS 26 or later with Apple
-Intelligence enabled and its model downloaded. Download the disk image, open
-Install.command, complete the wizard and open a new Terminal tab.
+Intelligence enabled and its model downloaded. Install with:
+
+    sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.1/install.sh)"
+
+Complete the wizard and open a new Terminal tab. The package is not signed with
+a Developer ID and is not notarized; a notarized disk image is planned.
 
 Use apple-fm-terminal doctor for status, disable to remove the shell integration,
 and uninstall to remove the installed package. There is no login item or permanent
