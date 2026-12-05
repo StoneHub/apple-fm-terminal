@@ -19,25 +19,28 @@ sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/downl
 ```
 
 The script downloads the package from the same prerelease, verifies its SHA-256
-against the release's `SHA256SUMS`, refuses archives with unsafe paths or links,
+against the release's `SHA256SUMS` (a check for a damaged download, not proof
+of origin), refuses archives with unsafe paths or links,
 and starts the setup wizard. Then:
 
 1. Review the managed shell changes the wizard shows and confirm them.
 2. Open a new Terminal tab and type `ask "How can I list attached disks?"`.
 3. Review the proposal, press Tab to insert it, then Enter to run it.
 
-To remove everything: `apple-fm-terminal uninstall`.
+To remove everything: `~/.local/bin/apple-fm-terminal uninstall`. After setup,
+new tabs also accept the short name `apple-fm-terminal`.
 
 **This preview is not signed with a Developer ID and is not notarized by Apple.**
 Its binaries carry ad-hoc signatures only. That is why it is installed by a
-script you can read first, not from a double-clickable download. A notarized
+plain shell script, not from a double-clickable download. To read the script
+first, download `install.sh` from the release page and run `sh install.sh`. A notarized
 disk image is planned and tracked in
 [#17](https://github.com/StoneHub/apple-fm-terminal/issues/17); the procedure is
 in [docs/preview-release.md](docs/preview-release.md).
 
 The installer checks hardware and OS support before unpacking and checks model
 readiness before changing shell files. If Apple Intelligence is not ready, finish
-setup in System Settings and run `apple-fm-terminal setup` again. Uninstall also
+setup in System Settings and run `~/.local/bin/apple-fm-terminal setup` again. Uninstall also
 works when shell setup was cancelled or model readiness prevented activation.
 
 From a source checkout, the same wizard installs a locally built archive:
