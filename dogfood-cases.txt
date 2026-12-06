@@ -1,47 +1,11 @@
-# Command-line completion cases: typed text, a tab, then a regular expression the whole completed line must match.
-# "-" means nothing should be shown. Run with: python3 scripts/measure-completion.py
-# The script runs them in a scratch folder holding: Documents/ Downloads/ src/ README.md package.json backup.tar.gz notes.txt
-# finish a command
-gi	git
-pyth	python3?
-brew	-
-mkd	mkdir
-xarg	xargs
-# finish a subcommand
-git sta	git (status|stash)
-git comm	git commit
-git chec	git checkout
-git reb	git rebase
-brew upgr	brew upgrade
-brew inst	brew install
-npm inst	npm install
-npm ru	npm run
-docker comp	docker compose
-swift bui	swift build
-git log | gre	git log \| grep
-ls -la | gr	ls -la \| grep
-find . -name '*.rb' | xarg	find \. -name '\*\.rb' \| xargs
-curl -s https://example.com | j	curl -s https://example\.com \| jq
-# finish a path
-cd Doc	cd Documents/
-cd Dow	cd Downloads/
-cat READ	cat README\.md
-cat pack	cat package\.json
-ls sr	ls src/
-tar -xzf back	tar -xzf backup\.tar\.gz
-open not	open notes\.txt
-less ~/.zsh	less ~/\.zsh(rc|env|_history)
-cd ../	-
-# options and new words: nothing should be shown
-git log --oneline -	-
-docker ps -	-
-git commit -m "	-
-tar -czf backup.tar.gz 	-
-git checkout 	-
-ssh 	-
-echo hel	-
-git push --for	-
-rm -r	-
-sud	-
-cd Nope	-
-cat missing_fi	-
+# One command prefix per line; lines starting with # are skipped.
+git sta
+git commit -m "
+git log --oneline -
+ls -la | gr
+find . -name '*.rb' | xarg
+docker ps -
+bundle exec rspec spec/models/
+tar -czf backup.tar.gz
+brew upgr
+curl -s https://example.com | jq

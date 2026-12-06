@@ -217,7 +217,7 @@ looks like it holds a secret (`token`, `password`, `Authorization`,
 `export NAME=value`, a long key-like string), or while context is paused.
 
 To measure on this Mac: `python3 scripts/measure-completion.py`. It runs
-`dogfood-cases.txt` through the real model.
+`tests/completion-cases.txt` through the real model.
 
 The legacy suffix plugin remains in `apple-fm.zsh` for existing source consumers;
 the wizard removes only its recognized old managed block during migration and

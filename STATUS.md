@@ -137,7 +137,7 @@ Adds follow-up questions (the last three exchanges, memory only, cleared by
 default; `fm-autocomplete on` enables it. Not in any release.
 
 Measured with `python3 scripts/measure-completion.py --runs 3` on the 40 cases in
-`dogfood-cases.txt` (Mac, real model):
+`tests/completion-cases.txt` (Mac, real model):
 
 | Case type | good | nothing | wrong |
 | --- | --- | --- | --- |

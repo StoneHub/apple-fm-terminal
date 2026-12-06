@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run dogfood-cases.txt through the real on-device model and report time and accuracy.
+"""Run tests/completion-cases.txt through the real on-device model and report time and accuracy.
 
 Usage: python3 scripts/measure-completion.py [--runs N] [--verbose]
 Needs the built model helper (swift build -c release --scratch-path build/swift)."""
@@ -28,7 +28,7 @@ def main():
     parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
     cases, group = [], ""
-    for line in (ROOT / "dogfood-cases.txt").read_text().splitlines():
+    for line in (ROOT / "tests/completion-cases.txt").read_text().splitlines():
         if line.startswith("# ") and "\t" not in line:
             group = line[2:]
         elif "\t" in line:

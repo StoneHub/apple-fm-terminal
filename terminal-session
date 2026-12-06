@@ -118,7 +118,7 @@ def completion_prompt(before, cwd, names, recent):
 def complete_line(before, cwd, ask_model):
     """The text to show after the typed line, and where it came from ("" when nothing is shown).
 
-    Only the word being typed is finished. Measured on dogfood-cases.txt, the model finishes command and subcommand
+    Only the word being typed is finished. Measured on tests/completion-cases.txt, the model finishes command and subcommand
     names well and invents arguments, options and file names. So a file name or command is completed only when exactly
     one exists, without the model; the model is asked only for a subcommand or an ambiguous command name, and its
     command must exist. Options and new words are left to zsh, and nothing is added to rm, sudo and the like."""
