@@ -130,3 +130,33 @@ Adds follow-up questions (the last three exchanges, memory only, cleared by
 `ask --clear` and `--pause`) and an "Answered on this Mac in N s." line.
 0.3.0-preview.1 was never published; preview.2 is the first public preview.
 
+
+## Autocomplete (2026-12-05, unreleased)
+
+`shell/complete.zsh` plus a `complete` action in `terminal-session`. Off by
+default; `fm-autocomplete on` enables it. Not in any release.
+
+Measured with `python3 scripts/measure-completion.py --runs 3` on the 40 cases in
+`dogfood-cases.txt` (Mac, real model):
+
+| Case type | good | nothing | wrong |
+| --- | --- | --- | --- |
+| finish a command | 9 | 6 | 0 |
+| finish a subcommand | 39 | 3 | 0 |
+| finish a path | 21 | 6 | 0 |
+| options and new words (nothing expected) | 0 | 36 | 0 |
+| all, after filters | 69 | 51 | 0 |
+
+The model's unfiltered reply matched the expected line in 9 of 120 requests. It
+finishes command and subcommand names and invents arguments, options and file
+names (`rm -r` got every file in the folder; `xarg` got `xarg rm -rf
+backup.tar.gz`). So only the word being typed is finished, and file and command
+names come from the disk, not the model.
+
+Model request time varied between passes: median 0.43 s in one pass of 40 and
+0.99 s in a pass of 120 (p90 1.52 s, slowest 2.64 s). The 0.35 s pause is on top.
+
+Issue #12 leads addressed in this design: the redraw hook starts no process and
+does not call `zle -R` (the shell writes to the session socket; the session
+waits out the pause), there are no helper subshells for Ctrl-Z to stop, and
+Ctrl-C erases the grey text. Not yet checked by eye in Terminal.app.

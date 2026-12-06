@@ -189,6 +189,36 @@ Build-time downloads are not needed during local archive/disk image installation
 The candidate is approximately 22 MB as a tar archive, 29 MB as a disk image and
 58 MB installed. Sizes vary with builds and signing.
 
+## Autocomplete (not released yet, off by default)
+
+`fm-autocomplete on` shows grey text that finishes the word you are typing, about
+a third of a second after you stop. **Tab or right-arrow accepts it, Escape
+dismisses it, Enter never accepts it.** With nothing showing, Tab and right-arrow
+do what they did before. `fm-autocomplete off` turns it off in every open shell;
+`fm-autocomplete stats` prints how many suggestions were shown, accepted and
+dismissed (counts only).
+
+What it finishes, and where the answer comes from:
+
+- A file or folder name, when exactly one matches. No model is used.
+- A command name, when exactly one command on `PATH` matches. No model is used.
+- A subcommand of `git`, `brew`, `npm`, `docker`, `swift` and similar tools, or a
+  command name with several matches. The on-device model is asked, and its
+  command must exist.
+
+It does not suggest options, new arguments, anything after `rm`, `sudo`, `doas`,
+`dd` or `shred`, or text inside quotes. In measurement the model invented those
+(see `STATUS.md`), so they are left to zsh's own completion.
+
+The model request holds the typed line, the working directory, up to 50 file
+names in it and the text of the last five commands. It stays on this Mac and is
+not written to disk. No request is made for a line that starts with a space or
+looks like it holds a secret (`token`, `password`, `Authorization`,
+`export NAME=value`, a long key-like string), or while context is paused.
+
+To measure on this Mac: `python3 scripts/measure-completion.py`. It runs
+`dogfood-cases.txt` through the real model.
+
 The legacy suffix plugin remains in `apple-fm.zsh` for existing source consumers;
 the wizard removes only its recognized old managed block during migration and
 installs request-only Terminal Ask. It does not enable both Tab handlers.

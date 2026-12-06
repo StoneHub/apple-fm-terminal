@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parent.parent
 destination = root/"build/package"
 if destination.exists(): shutil.rmtree(destination)
 destination.mkdir(parents=True)
-files = ["Install.command", "apple-fm-terminal", "terminal-session", "shell/help.zsh", "scripts/management.py", "scripts/install.py", "install.sh", "README.md", "STATUS.md", "VERSION", "docs/preview-release.md", "docs/preview-release-notes.md"]
+files = ["Install.command", "apple-fm-terminal", "terminal-session", "shell/help.zsh", "shell/complete.zsh", "scripts/management.py", "scripts/install.py", "install.sh", "README.md", "STATUS.md", "VERSION", "docs/preview-release.md", "docs/preview-release-notes.md"]
 for relative in files:
     target = destination/relative
     target.parent.mkdir(parents=True, exist_ok=True)
