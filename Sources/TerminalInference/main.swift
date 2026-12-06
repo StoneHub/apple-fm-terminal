@@ -31,6 +31,7 @@ struct TerminalInference {
             emit(["availability": client.modelAvailability.rawValue, "backend": "AppleFM Swift"])
             return
         }
+        let completing = CommandLine.arguments.dropFirst().first == "--complete"
         do {
             let input = FileHandle.standardInput.readData(ofLength: 32_001)
             guard input.count <= 32_000 else { emit(["error": "Request exceeds the input limit."]); return }
@@ -39,6 +40,15 @@ struct TerminalInference {
                 emit(["error": "Request exceeds the context limit."]); return
             }
             guard #available(macOS 26.0, *) else { emit(["error": "macOS 26 or later is required."]); return }
+            if completing {
+                // Plain text with a small cap: a command-line completion is one short line, and the caller checks it.
+                let text = try await client.generate(
+                    instructions: request.instructions,
+                    prompt: request.prompt,
+                    options: GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 48)
+                )
+                emit(["text": text]); return
+            }
             let answer = try await client.generate(
                 instructions: request.instructions,
                 prompt: request.prompt,

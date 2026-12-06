@@ -84,6 +84,7 @@ fm-ask() {
   fi
   _fmh_marker pause
   _fmh_dismiss
+  (( $+functions[_fmc_clear] )) && _fmc_clear
   case ${1:-} in
     --help|-h)
       print -r -- 'ask "question"  •  ask (last command)  •  ask --context  •  ask --clear  •  ask --pause  •  ask --resume'
@@ -144,7 +145,9 @@ _fmh_redraw() {
 
 _fmh_tab() {
   emulate -L zsh
-  if [[ -n $_FMH_COMMAND && $BUFFER == $_FMH_BEFORE && $PWD == $_FMH_CWD ]]; then
+  if (( $+functions[_fmc_accept] )) && _fmc_accept; then
+    return
+  elif [[ -n $_FMH_COMMAND && $BUFFER == $_FMH_BEFORE && $PWD == $_FMH_CWD ]]; then
     BUFFER=$_FMH_COMMAND; CURSOR=${#BUFFER}
     _fmh_dismiss
   else
@@ -174,10 +177,16 @@ _fmh_original() {
   [[ $original != _fmh_* ]] && zle "$original"
 }
 _fmh_escape() {
-  if [[ -n $_FMH_COMMAND ]]; then _fmh_dismiss; zle -R
+  if (( $+functions[_fmc_dismiss] )) && _fmc_dismiss; then return
+  elif [[ -n $_FMH_COMMAND ]]; then _fmh_dismiss; zle -R
   else _fmh_original escape; fi
 }
-_fmh_abort() { _fmh_dismiss; _fmh_original abort; }
+_fmh_abort() { (( $+functions[_fmc_line_finish] )) && _fmc_line_finish; _fmh_dismiss; _fmh_original abort; }
+# Right-arrow accepts grey autocomplete text; otherwise it moves the cursor as before.
+_fmh_right() {
+  (( $+functions[_fmc_accept] )) && _fmc_accept && return
+  [[ $KEYS == $'\eOC' ]] && _fmh_original right-application || _fmh_original right
+}
 _fmh_paste() { _fmh_dismiss; _FMH_PASTED=1; _fmh_original paste; }
 
 apple-fm-help-disable() {
@@ -187,9 +196,10 @@ apple-fm-help-disable() {
   add-zsh-hook -d preexec _fmh_preexec; add-zsh-hook -d precmd _fmh_precmd
   add-zle-hook-widget -d line-init _fmh_line_init
   add-zle-hook-widget -d line-pre-redraw _fmh_redraw
+  (( $+functions[_fmc_disable] )) && _fmc_disable
   local keymap key sequence widget binding
   for keymap in emacs viins; do
-    for key sequence widget in tab '^I' _fmh_tab escape '^[' _fmh_escape abort '^C' _fmh_abort paste '^[[200~' _fmh_paste help '^X?' _fmh_help; do
+    for key sequence widget in tab '^I' _fmh_tab escape '^[' _fmh_escape abort '^C' _fmh_abort paste '^[[200~' _fmh_paste help '^X?' _fmh_help right '^[[C' _fmh_right right-application '^[OC' _fmh_right; do
       binding=$(bindkey -M "$keymap" "$sequence")
       [[ ${${(z)binding}[2]} == $widget ]] && bindkey -M "$keymap" "$sequence" "${_FMH_BINDINGS[$keymap:$key]}"
     done
@@ -202,7 +212,7 @@ apple-fm-help-disable() {
 autoload -Uz add-zsh-hook add-zle-hook-widget
 add-zsh-hook preexec _fmh_preexec
 add-zsh-hook precmd _fmh_precmd
-zle -N _fmh_help; zle -N _fmh_tab; zle -N _fmh_escape; zle -N _fmh_abort; zle -N _fmh_paste
+zle -N _fmh_help; zle -N _fmh_right; zle -N _fmh_tab; zle -N _fmh_escape; zle -N _fmh_abort; zle -N _fmh_paste
 zle -N _fmh_line_init; zle -N _fmh_redraw
 add-zle-hook-widget line-init _fmh_line_init
 add-zle-hook-widget line-pre-redraw _fmh_redraw
@@ -210,13 +220,14 @@ add-zle-hook-widget line-pre-redraw _fmh_redraw
   emulate -L zsh
   local keymap key sequence widget binding
   for keymap in emacs viins; do
-    for key sequence widget in tab '^I' _fmh_tab escape '^[' _fmh_escape abort '^C' _fmh_abort paste '^[[200~' _fmh_paste help '^X?' _fmh_help; do
+    for key sequence widget in tab '^I' _fmh_tab escape '^[' _fmh_escape abort '^C' _fmh_abort paste '^[[200~' _fmh_paste help '^X?' _fmh_help right '^[[C' _fmh_right right-application '^[OC' _fmh_right; do
       binding=$(bindkey -M "$keymap" "$sequence")
       _FMH_BINDINGS[$keymap:$key]=${${(z)binding}[2]}
       bindkey -M "$keymap" "$sequence" "$widget"
     done
   done
 }
+[[ -r $_FMH_ROOT/shell/complete.zsh ]] && source $_FMH_ROOT/shell/complete.zsh
 if ! whence ask >/dev/null 2>&1; then
   functions[ask]='fm-ask "$@"'
 fi
