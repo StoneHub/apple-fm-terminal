@@ -29,6 +29,11 @@ class Terminal:
 import json, os, sys, time
 if '--availability' in sys.argv:
     print(json.dumps({'availability': 'available'})); sys.exit(0)
+if '--complete' in sys.argv:
+    typed = json.load(sys.stdin)["prompt"].split('Typed so far:\\n')[1].split('\\n')[0]
+    with open(os.environ['FM_TEST_LOG'], 'a') as log:
+        log.write(json.dumps({'completed': typed}) + '\\n')
+    print(json.dumps({'text': {'git sta': 'git status --short; rm -rf x'}.get(typed, typed + 'zz')})); sys.exit(0)
 request = json.loads(json.load(sys.stdin)["prompt"])
 with open(os.environ['FM_TEST_LOG'], 'a') as log:
     log.write(json.dumps(request) + '\\n')
@@ -280,6 +285,83 @@ class Checks(unittest.TestCase):
         result=t.command("ask --context")
         self.assertNotIn("NESTED_PRIVATE",result)
         self.assertIn("AFTER_RESUME",result)
+
+
+class AutocompleteChecks(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="fm-ask-check-")
+        self.scratch = Path(self.temp.name)
+        self.terminal = Terminal(self.scratch)
+        (self.terminal.home / "fmc_unique_file.txt").touch()
+        self.terminal.command("cd")
+
+    def tearDown(self):
+        self.terminal.close()
+        self.temp.cleanup()
+
+    def test_off_until_switched_on_then_tab_and_right_arrow_accept(self):
+        t = self.terminal
+        t.send("print fmc_un")
+        self.assertNotIn("ique_file.txt", t.drain(1.0))
+        self.assertIn("\r\nfmc_un\r\n", t.command(""))
+        self.assertIn("autocomplete is on", t.command("fm-autocomplete on"))
+        t.send("print fmc_un")
+        t.read_until(b"ique_file.txt")
+        t.send(b"\t")
+        self.assertIn("\r\nfmc_unique_file.txt\r\n", t.command(""))
+        t.send("print fmc_un")
+        t.read_until(b"ique_file.txt")
+        t.send(b"\x1b[C")
+        self.assertIn("\r\nfmc_unique_file.txt\r\n", t.command(""))
+        self.assertEqual(t.calls(), [], "a file name is finished without the model")
+        self.assertIn("shown: 2, accepted: 2", t.command("fm-autocomplete stats"))
+
+    def test_enter_typing_and_escape_do_not_accept(self):
+        t = self.terminal
+        t.command("fm-autocomplete on")
+        t.send("print fmc_un")
+        t.read_until(b"ique_file.txt")
+        self.assertIn("\r\nfmc_un\r\n", t.command(""), "Enter runs only what was typed")
+        t.send("print fmc_un")
+        t.read_until(b"ique_file.txt")
+        t.send("i")
+        self.assertIn("\r\nfmc_uni\r\n", t.command(""))
+        t.send("print fmc_un")
+        t.read_until(b"ique_file.txt")
+        t.send(b"\x03")
+        self.assertGreaterEqual(t.read_until(b"\x1b[?2004h").split("\r\n")[0].count(" "), 13, "Ctrl-C overwrites the grey text with spaces")
+        t.send("print fmc_un")
+        t.read_until(b"ique_file.txt")
+        t.send(b"\x1b")
+        t.drain(0.6)
+        t.send(b"\t")
+        t.drain(0.3)
+        self.assertIn("dismissed with Escape: 1", t.command("\x15fm-autocomplete stats"))
+
+    def test_model_finishes_a_subcommand_and_nothing_more(self):
+        t = self.terminal
+        t.command("fm-autocomplete on")
+        t.send("git sta")
+        t.read_until(b"tus")
+        t.send(b"\t")
+        self.assertIn("not a git repository", t.command(""))
+        self.assertEqual(t.calls(), [{"completed": "git sta"}])
+        self.assertFalse((t.home / "x").exists())
+
+    def test_what_is_shown_for_a_typed_line(self):
+        cwd = str(self.terminal.home)
+        shown = lambda before, reply="": helper.complete_line(before, cwd, lambda: reply)
+        self.assertEqual(shown("cat fmc_un"), ("ique_file.txt", "path"))
+        self.assertEqual(shown("git sta", "git status --short"), ("tus", "model"))
+        self.assertEqual(shown("git sta", "something else"), ("", ""))
+        self.assertEqual(shown("git log --on", "git log --oneline"), ("", ""), "options are left to zsh")
+        self.assertEqual(shown("echo hel", "echo hello"), ("", ""), "an argument is not a subcommand")
+        self.assertEqual(shown("sud", "sudo"), ("", ""))
+        self.assertEqual(shown("rm fmc_un"), ("", ""), "nothing is added to rm")
+        self.assertEqual(shown("ls | xarg"), ("s", "command"))
+        self.assertEqual(shown("cat fmc_missing"), ("", ""))
+        self.assertTrue(helper.SECRET.search("curl -H 'Authorization: x'"))
+        self.assertTrue(helper.SECRET.search("export FOO=bar"))
 
 
 class ValidationChecks(unittest.TestCase):

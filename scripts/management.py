@@ -187,6 +187,10 @@ def remove(args):
         link = Path.home()/".local/bin/apple-fm-terminal"
         if link.is_symlink() and link.resolve() == ROOT/"apple-fm-terminal":
             link.unlink()
+        # The autocomplete switch and its counts live outside the install folder.
+        state_dir = Path(os.environ.get("XDG_STATE_HOME") or Path.home()/".local/state")/"apple-fm-terminal"
+        for name in ("autocomplete-on", "autocomplete-events"):
+            (state_dir/name).unlink(missing_ok=True)
         for backup in state["backups"]:
             path = Path(backup)
             if path.parent == ROOT/"backups":
