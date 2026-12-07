@@ -1,4 +1,4 @@
-# Apple FM Terminal 0.3.0-preview.2
+# Apple FM Terminal 0.3.0-preview.3
 
 Ask Apple's on-device model for help in your normal zsh session. No separate
 Python install, Xcode, Jot or API account is required. This preview includes its
@@ -10,10 +10,17 @@ Scripts never trigger help. Recent bounded session context stays in memory.
 The last three questions and answers are kept in memory so a follow-up question
 is understood; ask --clear forgets them. Each answer ends with how long it took.
 
+New in preview.3: autocomplete, off by default. `fm-autocomplete on` shows grey
+text that finishes the word being typed: a file or folder name or a command name
+when exactly one matches (no model is used), or a subcommand of tools such as
+git, brew, npm, docker and swift (the on-device model is asked). Tab or
+right-arrow accepts, Escape dismisses, Enter never accepts. It does not suggest
+options or new arguments.
+
 Requires a native Apple Silicon Mac running macOS 26 or later with Apple
 Intelligence enabled and its model downloaded. Install with:
 
-    sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.2/install.sh)"
+    sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.3/install.sh)"
 
 Complete the wizard and open a new Terminal tab. The package is not signed with
 a Developer ID and is not notarized; a notarized disk image is planned.

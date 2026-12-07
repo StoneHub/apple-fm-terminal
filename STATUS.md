@@ -131,10 +131,10 @@ Adds follow-up questions (the last three exchanges, memory only, cleared by
 0.3.0-preview.1 was never published; preview.2 is the first public preview.
 
 
-## Autocomplete (2026-12-05, unreleased)
+## Autocomplete (2026-12-05, first shipped in 0.3.0-preview.3)
 
 `shell/complete.zsh` plus a `complete` action in `terminal-session`. Off by
-default; `fm-autocomplete on` enables it. Not in any release.
+default; `fm-autocomplete on` enables it.
 
 Measured with `python3 scripts/measure-completion.py --runs 3` on the 40 cases in
 `tests/completion-cases.txt` (Mac, real model):
@@ -159,4 +159,4 @@ Model request time varied between passes: median 0.43 s in one pass of 40 and
 Issue #12 leads addressed in this design: the redraw hook starts no process and
 does not call `zle -R` (the shell writes to the session socket; the session
 waits out the pause), there are no helper subshells for Ctrl-Z to stop, and
-Ctrl-C erases the grey text. Not yet checked by eye in Terminal.app.
+Ctrl-C erases the grey text. Monroe checked it by eye in Terminal.app on 2026-12-06 (`cd GitRep` showed grey `os/`).

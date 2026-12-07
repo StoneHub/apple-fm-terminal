@@ -6,7 +6,7 @@ separately to execute**. Jot is not required.
 
 ## Install the preview
 
-Version **0.3.0-preview.2** is a GitHub prerelease. The latest stable release,
+Version **0.3.0-preview.3** is a GitHub prerelease. The latest stable release,
 0.1.0, is the older autocomplete prototype, not this experience.
 
 Requirements: **macOS 26 or later**, **Apple Silicon**, native execution (not
@@ -15,7 +15,7 @@ Rosetta), zsh, and Apple Intelligence enabled with its model downloaded.
 required.** A private CPython runtime is included in the package.
 
 ```sh
-sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.2/install.sh)"
+sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.3/install.sh)"
 ```
 
 The script downloads the package from the same prerelease, verifies its SHA-256
@@ -189,7 +189,7 @@ Build-time downloads are not needed during local archive/disk image installation
 The candidate is approximately 22 MB as a tar archive, 29 MB as a disk image and
 58 MB installed. Sizes vary with builds and signing.
 
-## Autocomplete (not released yet, off by default)
+## Autocomplete (off by default)
 
 `fm-autocomplete on` shows grey text that finishes the word you are typing, about
 a third of a second after you stop. **Tab or right-arrow accepts it, Escape
