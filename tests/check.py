@@ -22,7 +22,7 @@ loader.exec_module(helper)
 
 
 class Terminal:
-    def __init__(self, scratch, extra_rc="", native=False, typeahead=b""):
+    def __init__(self, scratch, extra_rc="", native=False, typeahead=b"", model_helper=None, controlling_tty=False):
         self.log = scratch / "calls.jsonl"
         fake = scratch / "fixture-fm"
         fake.write_text("#!/usr/bin/env python3\n" + '''
@@ -61,9 +61,15 @@ print(json.dumps({'explanation': 'Fixture explanation, no execution.', 'next_com
                    APPLE_FM_MODEL_HELPER=str(fake), FM_TEST_LOG=str(self.log), TERM="xterm-256color", TERM_PROGRAM="FMTest", PYTHONDONTWRITEBYTECODE="1")
         if native:
             env.pop("APPLE_FM_MODEL_HELPER", None)
+        if model_helper:
+            env["APPLE_FM_MODEL_HELPER"] = model_helper
         subprocess.run([str(ROOT / "install.sh"), "--directory", str(ROOT / "build/package"), "--yes"], env=env, check=True, capture_output=True)
-        self.process = subprocess.Popen(["/bin/zsh", "-l", "-i"], stdin=slave, stdout=slave, stderr=slave,
-                                        env=env, start_new_session=True)
+        def own_tty():
+            # Make the pty this shell's controlling terminal, as a Terminal.app tab is.
+            os.setsid()
+            fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+        self.process = subprocess.Popen(["/bin/zsh", "-l", "-i"], stdin=slave, stdout=slave, stderr=slave, env=env,
+                                        **({"preexec_fn": own_tty} if controlling_tty else {"start_new_session": True}))
         os.close(slave)
         # Typed before startup, as Terminal.app does for .command files and `do script`.
         self.send(typeahead)
@@ -264,6 +270,28 @@ class Checks(unittest.TestCase):
         self.assertEqual(marker.read_text() if marker.exists() else None, "TYPEAHEAD_RAN\n")
         t.send("print AFTER_TYPEAHEAD\r")
         t.read_until(b"\r\nAFTER_TYPEAHEAD")
+
+    def test_session_is_the_shell_terminal_app_waits_on(self):
+        # Terminal.app types a .command path only once the tab's shell process owns
+        # the terminal. A session running as the shell's child never lets that happen.
+        self.terminal.close()
+        scratch = self.scratch / "owner"
+        scratch.mkdir()
+        self.terminal = Terminal(scratch, controlling_tty=True)
+        shell = str(self.terminal.process.pid)
+        tpgid = subprocess.run(["ps", "-o", "tpgid=", "-p", shell], capture_output=True, text=True).stdout.strip()
+        self.assertEqual(tpgid, shell)
+
+    def test_session_that_cannot_start_leaves_an_ordinary_shell(self):
+        self.terminal.close()
+        scratch = self.scratch / "fallback"
+        scratch.mkdir()
+        self.terminal = t = Terminal(scratch, model_helper=str(scratch / "missing-helper"))
+        self.assertIn("Apple FM unavailable; continuing with your ordinary shell.", t.startup)
+        self.assertIn("\r\nFALLBACK_OK", t.command("print FALLBACK_OK"))
+        self.assertIn("\r\nSESSION_PID_IS_SELF", t.command('[[ $APPLE_FM_SESSION_PID == $$ ]] && print SESSION_PID_IS_SELF'))
+        for name in ("env-count", "profile-count", "rc-count"):
+            self.assertEqual(len((t.home / name).read_text().splitlines()), 1, name)
 
     def test_follow_up_sees_earlier_exchange_until_cleared(self):
         t = self.terminal
