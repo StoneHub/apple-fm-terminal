@@ -62,10 +62,8 @@ def blocks():
     [[ -o login ]] && _apple_fm_login_args=(--login)
     # exec, not a child: Terminal.app types a .command path only once the tab's
     # shell process owns the terminal. The session replaces itself with an
-    # ordinary zsh when it cannot start.
+    # ordinary zsh when it cannot start; a failed exec closes the tab.
     builtin exec {python} -I -B {session} --replace-shell "${{_apple_fm_login_args[@]}}"
-    unset _apple_fm_login_args
-    print -u2 -- 'Apple FM unavailable; continuing with your ordinary shell.'
   fi
 fi
 '''

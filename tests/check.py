@@ -281,6 +281,7 @@ class Checks(unittest.TestCase):
         shell = str(self.terminal.process.pid)
         tpgid = subprocess.run(["ps", "-o", "tpgid=", "-p", shell], capture_output=True, text=True).stdout.strip()
         self.assertEqual(tpgid, shell)
+        self.assertIn("ask: function", self.terminal.command("whence -w ask"))
 
     def test_session_that_cannot_start_leaves_an_ordinary_shell(self):
         self.terminal.close()
