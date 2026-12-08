@@ -504,7 +504,10 @@ def run(login=False):
         previous_term = signal.signal(signal.SIGTERM, interrupted)
         previous_hup = signal.signal(signal.SIGHUP, interrupted)
         try:
-            tty.setraw(0)
+            # TCSANOW, not setraw's default TCSAFLUSH: Terminal.app types a .command
+            # path or `do script` text into a new tab before the shell is ready, and
+            # a flush would discard it. Queued bytes go on to the inner shell.
+            tty.setraw(0, termios.TCSANOW)
             to_child = bytearray()
             while True:
                 readers = [master] + ([0] if len(to_child) < 131072 else [])
