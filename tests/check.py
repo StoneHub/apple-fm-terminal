@@ -22,7 +22,7 @@ loader.exec_module(helper)
 
 
 class Terminal:
-    def __init__(self, scratch, extra_rc="", native=False):
+    def __init__(self, scratch, extra_rc="", native=False, typeahead=b""):
         self.log = scratch / "calls.jsonl"
         fake = scratch / "fixture-fm"
         fake.write_text("#!/usr/bin/env python3\n" + '''
@@ -65,6 +65,8 @@ print(json.dumps({'explanation': 'Fixture explanation, no execution.', 'next_com
         self.process = subprocess.Popen(["/bin/zsh", "-l", "-i"], stdin=slave, stdout=slave, stderr=slave,
                                         env=env, start_new_session=True)
         os.close(slave)
+        # Typed before startup, as Terminal.app does for .command files and `do script`.
+        self.send(typeahead)
         self.pending = b""
         self.startup = self.read_until(b"\x1b[?2004h")
 
@@ -249,6 +251,19 @@ class Checks(unittest.TestCase):
         self.assertIn("Typing cancelled", result)
         self.assertNotIn("Proposed command", result)
         self.assertNotIn("\r\nFM_EXECUTED", result)
+
+    def test_command_typed_before_startup_still_runs(self):
+        self.terminal.close()
+        scratch = self.scratch / "typeahead"
+        scratch.mkdir()
+        marker = scratch / "ran"
+        self.terminal = t = Terminal(scratch, typeahead=f"print TYPEAHEAD_RAN > {marker}\r".encode())
+        end = time.monotonic() + 6
+        while not marker.exists() and time.monotonic() < end:
+            t.drain(0.05)
+        self.assertEqual(marker.read_text() if marker.exists() else None, "TYPEAHEAD_RAN\n")
+        t.send("print AFTER_TYPEAHEAD\r")
+        t.read_until(b"\r\nAFTER_TYPEAHEAD")
 
     def test_follow_up_sees_earlier_exchange_until_cleared(self):
         t = self.terminal
