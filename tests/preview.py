@@ -94,7 +94,7 @@ class Preview(unittest.TestCase):
             cli = home/'.local/bin/apple-fm-terminal'
             result = subprocess.run([str(cli), '--version'], env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(result.stdout.strip(), '0.3.0-preview.3')
+            self.assertEqual(result.stdout.strip(), '0.3.0-preview.4')
             count = len(list((target/'backups').iterdir()))
             result = subprocess.run(command+['--yes'], env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
