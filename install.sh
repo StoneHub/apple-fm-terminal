@@ -28,7 +28,7 @@ tmp_dir=$(mktemp -d "${TMPDIR:-/tmp}/apple-fm-terminal-install.XXXXXX")
 trap 'rm -rf "$tmp_dir"' EXIT HUP INT TERM
 if [ "$mode" = download ]; then
   # Pin the preview; never accidentally install the legacy latest release.
-  release_base=https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.3
+  release_base=https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.4
   archive="$tmp_dir/apple-fm-terminal.tar.gz"
   checksums="$tmp_dir/SHA256SUMS"
   curl -fsSL "$release_base/apple-fm-terminal.tar.gz" -o "$archive"

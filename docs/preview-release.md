@@ -1,6 +1,6 @@
 # Downloadable preview release preparation
 
-Owner: Terminal maintainer. Version: 0.3.0-preview.3.
+Owner: Terminal maintainer. Version: 0.3.0-preview.4.
 No release/tag/assets are created by the preparation scripts.
 
 ## Script-install prerelease (current route)
@@ -17,7 +17,7 @@ notarization, and the README says plainly that the package has neither.
    variables set.
 2. Run `tests/check.py`, `tests/packaging.py` and `tests/preview.py` against
    the new `dist/`.
-3. With the maintainer's authorization, create prerelease `v0.3.0-preview.3`
+3. With the maintainer's authorization, create prerelease `v0.3.0-preview.4`
    and upload `apple-fm-terminal.tar.gz`, the versioned archive, `install.sh`
    and `SHA256SUMS` with its disk-image line removed. Do not upload the
    unsigned disk image.
@@ -97,7 +97,7 @@ validation. The scripts themselves do not publish anything.
 
 Confirm signing/notarization acceptance, fresh-Mac results and exact final
 checksums; obtain publication authorization. Create GitHub prerelease
-v0.3.0-preview.3 and upload the reviewed disk image, versioned archive, stable
+v0.3.0-preview.4 and upload the reviewed disk image, versioned archive, stable
 archive alias, install.sh and SHA256SUMS. Read back the release and downloads.
 The installer pins this preview tag so it cannot fall back to the legacy latest
 release. Update README status when the release really exists. Homebrew remains

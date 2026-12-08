@@ -160,3 +160,15 @@ Issue #12 leads addressed in this design: the redraw hook starts no process and
 does not call `zle -R` (the shell writes to the session socket; the session
 waits out the pause), there are no helper subshells for Ctrl-Z to stop, and
 Ctrl-C erases the grey text. Monroe checked it by eye in Terminal.app on 2026-12-06 (`cd GitRep` showed grey `os/`).
+
+
+## Terminal-typed commands (2026-12-08, first shipped in 0.3.0-preview.4)
+
+With preview.3 installed, Terminal.app opened `.command` files and `do script`
+windows but never ran their command. Two causes, two fixes: the session's switch
+to raw mode flushed input Terminal had already typed (#26), and Terminal waits
+for the tab's shell process to own the terminal before typing a `.command` path,
+which the session, running as the shell's child, prevented (#28). The managed
+`.zshenv` block now execs the session; a session that cannot start replaces
+itself with an ordinary zsh. Checked in Terminal.app on 2026-12-08: a
+double-clicked `.command` ran within 2 s.
