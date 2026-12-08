@@ -60,13 +60,10 @@ def blocks():
   if [[ -x {python} && -r {session} && -x {helper} ]]; then
     typeset -a _apple_fm_login_args=()
     [[ -o login ]] && _apple_fm_login_args=(--login)
-    {python} -I -B {session} "${{_apple_fm_login_args[@]}}"
-    _apple_fm_session_status=$?
-    if (( _apple_fm_session_status != 125 )); then
-      builtin exit $_apple_fm_session_status
-    fi
-    unset _apple_fm_login_args _apple_fm_session_status
-    print -u2 -- 'Apple FM unavailable; continuing with your ordinary shell.'
+    # exec, not a child: Terminal.app types a .command path only once the tab's
+    # shell process owns the terminal. The session replaces itself with an
+    # ordinary zsh when it cannot start; a failed exec closes the tab.
+    builtin exec {python} -I -B {session} --replace-shell "${{_apple_fm_login_args[@]}}"
   fi
 fi
 '''

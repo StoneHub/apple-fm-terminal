@@ -557,17 +557,26 @@ def run(login=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--login", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--replace-shell", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--client", metavar="SOCKET", help=argparse.SUPPRESS)
     parser.add_argument("action", nargs="?", default="ask", choices=["ask", "context", "clear", "pause", "resume"])
     parser.add_argument("question", nargs="?", default="")
     args = parser.parse_args()
     try:
-        return client(args.client, args.action, args.question) if args.client else run(args.login)
+        status = client(args.client, args.action, args.question) if args.client else run(args.login)
     except KeyboardInterrupt:
         return 130
     except (OSError, ValueError) as error:
         print(f"Apple FM: {error}", file=sys.stderr)
-        return 1 if args.client else 125
+        status = 1 if args.client else 125
+    if status == 125 and args.replace_shell:
+        # This process is the tab's shell (exec'd from .zshenv); become an ordinary one.
+        # The same PID skips the .zshenv block, so this zsh does not start a session.
+        print("Apple FM unavailable; continuing with your ordinary shell.", file=sys.stderr)
+        env = {k: v for k, v in os.environ.items() if k not in ("APPLE_FM_SESSION_SOCKET", "APPLE_FM_SESSION_TOKEN")}
+        env["APPLE_FM_SESSION_PID"] = str(os.getpid())
+        os.execve("/bin/zsh", ["zsh"] + (["-l"] if args.login else []) + ["-i"], env)
+    return status
 
 
 if __name__ == "__main__":
