@@ -382,6 +382,25 @@ class AutocompleteChecks(unittest.TestCase):
         t.drain(0.3)
         self.assertIn("dismissed with Escape: 1", t.command("\x15fm-autocomplete stats"))
 
+    def test_backspace_clears_suggestion_without_immediately_refilling(self):
+        t = self.terminal
+        (t.home / "target_zz_file").touch()
+        t.command("fm-autocomplete on")
+        t.send("print target_zz")
+        t.read_until(b"_file")
+        t.send(b"\x7f")
+        self.assertNotIn("z_file", t.drain(0.9))
+        self.assertIn("\r\ntarget_z\r\n", t.command(""))
+
+        t.send("print target_zz")
+        t.read_until(b"_file")
+        t.send(b"\x7f")
+        t.drain(0.5)
+        t.send("z")
+        t.read_until(b"_file")
+        t.send(b"\t")
+        self.assertIn("\r\ntarget_zz_file\r\n", t.command(""))
+
     def test_model_finishes_a_subcommand_and_nothing_more(self):
         t = self.terminal
         t.command("fm-autocomplete on")
