@@ -51,6 +51,9 @@ print(json.dumps({'explanation': 'Fixture explanation, no execution.', 'next_com
         fake.chmod(0o755)
         self.master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, b"\x1e\x00\x78\x00\x00\x00\x00\x00")
+        attrs = termios.tcgetattr(slave)
+        attrs[0] |= getattr(termios, "IUTF8", 0x4000)
+        termios.tcsetattr(slave, termios.TCSANOW, attrs)
         self.home = scratch / "home"
         self.home.mkdir()
         self.rc_original = b"PS1='PROOF> '\nsetopt no_prompt_sp\nalias fm-proof='print ALIAS_PROOF'\nprint rc >> \"$HOME/rc-count\"\n" + extra_rc.encode()
@@ -311,6 +314,52 @@ class Checks(unittest.TestCase):
         t.command('ask "after resume"')
         self.assertEqual(t.calls()[4]["earlier_exchanges"], [])
 
+    def test_inner_pty_preserves_iutf8_for_utf8_backspace(self):
+        t = self.terminal
+        stty_out = t.command("stty -a")
+        self.assertIn(" iutf8", stty_out)
+        self.assertNotIn("-iutf8", stty_out)
+        t.send("python3 -c 'import sys; print(\"UTF8:\", repr(sys.stdin.buffer.readline()))'\r")
+        time.sleep(0.3)
+        t.drain(0.1)
+        t.send("café\x7fx\r")
+        result = t.read_until(b"\x1b[?2004h")
+        self.assertIn("UTF8: b'cafx\\n'", result)
+
+    def test_ctrl_c_clears_ask_proposal_from_scrollback(self):
+        t = self.terminal
+        t.command('ask "help"')
+        t.send(b"\x03")
+        line = t.read_until(b"\x1b[?2004h").split("\r\n")[0]
+        self.assertGreaterEqual(line.count(" "), 20, "Ctrl-C overwrites the ask proposal preview with spaces")
+
+    def test_escape_stays_unbound_at_rest_in_emacs_mode(self):
+        self.terminal.close()
+        scratch = self.scratch / "emacs-esc"
+        scratch.mkdir()
+        self.terminal = t = Terminal(scratch, "KEYTIMEOUT=1\n")
+        # Split arrow key across KEYTIMEOUT must not leak [D into the buffer.
+        t.send("print hello")
+        t.drain(0.1)
+        t.send(b"\x1b")
+        time.sleep(0.03)
+        t.send(b"[D")
+        t.send("X")
+        result = t.command("")
+        self.assertIn("\r\nhellXo\r\n", result)
+        # Escape still dismisses an active ask proposal, then returns to unbound.
+        t.command('ask "help"')
+        t.send(b"\x1b")
+        t.drain(0.2)
+        t.send("print alpha beta")
+        t.drain(0.1)
+        t.send(b"\x1b")
+        time.sleep(0.03)
+        t.send("b")
+        t.send("Y")
+        result = t.command("")
+        self.assertIn("\r\nalpha Ybeta\r\n", result)
+
     def test_pause_and_nested_shell_context(self):
         t = self.terminal
         t.command("print BEFORE_PAUSE")
@@ -450,6 +499,26 @@ class ShellPreservation(unittest.TestCase):
                 t.command("apple-fm-help-disable")
                 self.assertIn("\r\nMY_ASK",t.command("ask"))
             finally:t.close()
+
+    def test_ksharrays_allows_escape_dismiss_and_right_arrow_accept(self):
+        with tempfile.TemporaryDirectory(prefix="fm-settings-check-") as directory:
+            t = Terminal(Path(directory), "setopt nounset ksharrays shwordsplit\n")
+            try:
+                (t.home / "fmc_unique_file.txt").touch()
+                t.command("cd && fm-autocomplete on")
+                t.send("print fmc_un")
+                t.read_until(b"ique_file.txt")
+                t.send(b"\x1b")
+                t.drain(0.6)
+                t.send(b"\t")
+                t.drain(0.3)
+                self.assertIn("dismissed with Escape: 1", t.command("\x15fm-autocomplete stats"))
+                t.send("print fmc_un")
+                t.read_until(b"ique_file.txt")
+                t.send(b"\x1b[C")
+                self.assertIn("\r\nfmc_unique_file.txt\r\n", t.command(""))
+            finally:
+                t.close()
 
     def test_vi_settings_custom_tab_and_disable(self):
         with tempfile.TemporaryDirectory(prefix="fm-settings-check-") as directory:

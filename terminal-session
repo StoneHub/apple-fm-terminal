@@ -487,6 +487,7 @@ def run(login=False):
         size = fcntl.ioctl(0, termios.TIOCGWINSZ, b"\0" * 8)
         pid, master = pty.fork()
         if pid == 0:
+            termios.tcsetattr(0, termios.TCSANOW, original_tty)
             fcntl.ioctl(0, termios.TIOCSWINSZ, size)
             env = dict(os.environ, APPLE_FM_SESSION_SOCKET=sockpath, APPLE_FM_SESSION_TOKEN=token,
                        APPLE_FM_SESSION_PID=str(os.getpid()), APPLE_FM_SESSION_PROGRAM=str(Path(__file__).resolve()),
@@ -497,7 +498,10 @@ def run(login=False):
         output = Output(session, token)
         os.set_blocking(master, False)
         def resize(*_):
-            fcntl.ioctl(master, termios.TIOCSWINSZ, fcntl.ioctl(0, termios.TIOCGWINSZ, b"\0" * 8))
+            try:
+                fcntl.ioctl(master, termios.TIOCSWINSZ, fcntl.ioctl(0, termios.TIOCGWINSZ, b"\0" * 8))
+            except OSError:
+                pass
         previous_resize = signal.signal(signal.SIGWINCH, resize)
         def interrupted(signum, _frame):
             raise SystemExit(128 + signum)
@@ -515,6 +519,8 @@ def run(login=False):
                 if master in ready:
                     try:
                         data = os.read(master, 65536)
+                    except BlockingIOError:
+                        continue
                     except OSError:
                         break
                     if not data:

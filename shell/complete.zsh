@@ -8,13 +8,16 @@ _fmc_state() { REPLY=$PWD$'\x1f'$BUFFER$'\x1f'$CURSOR }
 # Counts only (shown, accepted, dismissed), never text.
 _fmc_count() { print -rn -- $1 >> $_FMC_DIR/autocomplete-events } 2>/dev/null
 _fmc_close() {
+  emulate -L zsh
   if (( _FMC_FD >= 0 )); then zle -F $_FMC_FD 2>/dev/null; exec {_FMC_FD}<&-; _FMC_FD=-1; fi
 }
 _fmc_clear() {
+  emulate -L zsh
   [[ -n $_FMC_SUFFIX ]] || return 0
   [[ $POSTDISPLAY == $_FMC_SUFFIX ]] && POSTDISPLAY=''
   region_highlight=( ${region_highlight:#*memo=apple-fm} )
   _FMC_SUFFIX=''
+  (( $+functions[_fmh_sync_escape] )) && _fmh_sync_escape
 }
 _fmc_redraw() {
   emulate -L zsh
@@ -42,6 +45,7 @@ _fmc_reply() {
   [[ -n $suffix && $suffix != *[[:cntrl:]]* && $REPLY == $_FMC_STATE && -z $POSTDISPLAY && -z $_FMH_COMMAND ]] || return
   _FMC_SUFFIX=$suffix; POSTDISPLAY=$suffix
   region_highlight+=( "$#BUFFER $(( $#BUFFER + $#suffix )) fg=8 memo=apple-fm" )
+  (( $+functions[_fmh_sync_escape] )) && _fmh_sync_escape
   _fmc_count s
   zle -R
 }
@@ -55,15 +59,29 @@ _fmc_accept() {
   BUFFER+=$suffix; CURSOR=$#BUFFER; _fmc_count a
 }
 _fmc_dismiss() {
+  emulate -L zsh
   [[ -n $_FMC_SUFFIX ]] || return 1
   _fmc_clear; _fmc_count d; zle -R
 }
-_fmc_line_init() { _FMC_SEEN=''; _FMC_BUFFER='' }
+_fmc_line_init() { emulate -L zsh; _FMC_SEEN=''; _FMC_BUFFER='' }
 # Enter never accepts: the grey text is removed before the line runs.
-_fmc_line_finish() { _fmc_close; _fmc_clear; _FMC_SEEN='' }
-# Ctrl-C ends the line without line-finish, so without this the grey text stays in the scrollback (issue #12).
-_fmc_interrupt() { _fmc_close; _fmc_clear; zle -R }
-_fmc_trapint() { zle && [[ -n $_FMC_SUFFIX ]] && zle _fmc_interrupt; return $(( 128 + $1 )) }
+_fmc_line_finish() { emulate -L zsh; _fmc_close; _fmc_clear; _FMC_SEEN='' }
+# Ctrl-C ends the line without line-finish, so without this grey text or an ask preview stays in the scrollback (issue #12).
+_fmc_interrupt() {
+  emulate -L zsh
+  local had_display=0
+  [[ -n $_FMC_SUFFIX || ${_FMH_OWN_PREVIEW:-0} == 1 ]] && had_display=1
+  _fmc_close; _fmc_clear
+  (( $+functions[_fmh_dismiss] )) && _fmh_dismiss
+  (( had_display )) && zle -R
+}
+_fmc_trapint() {
+  emulate -L zsh
+  if zle && { [[ -n $_FMC_SUFFIX || ${_FMH_OWN_PREVIEW:-0} == 1 ]] || (( _FMC_FD >= 0 )); }; then
+    zle _fmc_interrupt
+  fi
+  return $(( 128 + $1 ))
+}
 # Installed only when the shell has no INT trap of its own. Traps are listed to a file because $(trap) runs in a subshell.
 () {
   emulate -L zsh; setopt no_local_traps
@@ -74,7 +92,8 @@ _fmc_trapint() { zle && [[ -n $_FMC_SUFFIX ]] && zle _fmc_interrupt; return $(( 
   functions[TRAPINT]=${functions[_fmc_trapint]}
 }
 _fmc_disable() {
-  _fmc_close
+  emulate -L zsh
+  _fmc_close; _fmc_clear
   [[ ${functions[TRAPINT]-} == ${functions[_fmc_trapint]} ]] && unfunction TRAPINT
   add-zle-hook-widget -d line-pre-redraw _fmc_redraw; add-zle-hook-widget -d line-init _fmc_line_init
   add-zle-hook-widget -d line-finish _fmc_line_finish

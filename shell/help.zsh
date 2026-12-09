@@ -6,6 +6,7 @@ typeset -g _FMH_SOCKET=$APPLE_FM_SESSION_SOCKET _FMH_TOKEN=$APPLE_FM_SESSION_TOK
 typeset -g _FMH_HELPER=$APPLE_FM_SESSION_PROGRAM _FMH_PYTHON=$APPLE_FM_SESSION_PYTHON
 typeset -g _FMH_ROOT=${_FMH_HELPER:h} _FMH_ENABLED=1 _FMH_OWN_PREVIEW=0
 typeset -g _FMH_EXPECTED_DISPLAY='' _FMH_PREVIOUS_DISPLAY=''
+typeset -g _FMH_DYNAMIC_ESCAPE=0 _FMH_ESCAPE_ARMED=0
 typeset -gA _FMH_BINDINGS
 typeset +x APPLE_FM_SESSION_SOCKET APPLE_FM_SESSION_TOKEN APPLE_FM_SESSION_PROGRAM APPLE_FM_SESSION_PYTHON
 typeset -g _FMH_COMMAND='' _FMH_CWD='' _FMH_BEFORE='' _FMH_FROM_ASK=0
@@ -19,6 +20,20 @@ _fmh_marker() {
   print -rn -- $'\e]777;'"$_FMH_TOKEN;$kind"$'\0'"$directory"$'\0'"${line[1,2000]}"$'\0'"$code"$'\a'
 }
 
+_fmh_sync_escape() {
+  emulate -L zsh
+  (( _FMH_DYNAMIC_ESCAPE )) || return 0
+  if (( _FMH_OWN_PREVIEW )) || [[ -n ${_FMC_SUFFIX:-} ]]; then
+    if (( ! _FMH_ESCAPE_ARMED )); then
+      bindkey -M emacs '^[' _fmh_escape_emacs
+      _FMH_ESCAPE_ARMED=1
+    fi
+  elif (( _FMH_ESCAPE_ARMED )); then
+    bindkey -M emacs -r '^['
+    _FMH_ESCAPE_ARMED=0
+  fi
+}
+
 _fmh_dismiss() {
   emulate -L zsh
   _FMH_COMMAND=''
@@ -26,6 +41,7 @@ _fmh_dismiss() {
     POSTDISPLAY=$_FMH_PREVIOUS_DISPLAY
   fi
   _FMH_OWN_PREVIEW=0
+  _fmh_sync_escape
 }
 
 _fmh_preexec() {
@@ -139,6 +155,7 @@ _fmh_redraw() {
   emulate -L zsh
   if (( _FMH_OWN_PREVIEW )) && [[ ${POSTDISPLAY:-} != $_FMH_EXPECTED_DISPLAY ]]; then
     _FMH_OWN_PREVIEW=0; _FMH_COMMAND=''
+    _fmh_sync_escape
   fi
   [[ $BUFFER == $_FMH_BEFORE && $PWD == $_FMH_CWD ]] || _fmh_dismiss
 }
@@ -165,29 +182,39 @@ _fmh_preview() {
   _FMH_PREVIOUS_DISPLAY=$POSTDISPLAY
   _FMH_EXPECTED_DISPLAY=$'  → '"$_FMH_COMMAND"
   POSTDISPLAY=$_FMH_EXPECTED_DISPLAY; _FMH_OWN_PREVIEW=1
+  _fmh_sync_escape
 }
 _fmh_original() {
   emulate -L zsh
-  local keymap=${KEYMAP:-emacs} key=$1 original mapping
-  if [[ $keymap == main ]]; then
-    mapping=$(bindkey -lL main)
-    keymap=${${(z)mapping}[3]:-emacs}
-  fi
+  local keymap=${WIDGET##*_} key=$1 original
+  [[ $keymap == (emacs|viins) ]] || keymap=${KEYMAP:-emacs}
   original=${_FMH_BINDINGS[$keymap:$key]:-undefined-key}
   [[ $original != _fmh_* ]] && zle "$original"
 }
 _fmh_escape() {
+  emulate -L zsh
   if (( $+functions[_fmc_dismiss] )) && _fmc_dismiss; then return
   elif [[ -n $_FMH_COMMAND ]]; then _fmh_dismiss; zle -R
   else _fmh_original escape; fi
 }
-_fmh_abort() { (( $+functions[_fmc_line_finish] )) && _fmc_line_finish; _fmh_dismiss; _fmh_original abort; }
+_fmh_abort() {
+  emulate -L zsh
+  (( $+functions[_fmc_line_finish] )) && _fmc_line_finish
+  _fmh_dismiss
+  _fmh_original abort
+}
 # Right-arrow accepts grey autocomplete text; otherwise it moves the cursor as before.
 _fmh_right() {
+  emulate -L zsh
   (( $+functions[_fmc_accept] )) && _fmc_accept && return
   [[ $KEYS == $'\eOC' ]] && _fmh_original right-application || _fmh_original right
 }
-_fmh_paste() { _fmh_dismiss; _FMH_PASTED=1; _fmh_original paste; }
+_fmh_paste() {
+  emulate -L zsh
+  _fmh_dismiss
+  _FMH_PASTED=1
+  _fmh_original paste
+}
 
 apple-fm-help-disable() {
   emulate -L zsh
@@ -197,13 +224,21 @@ apple-fm-help-disable() {
   add-zle-hook-widget -d line-init _fmh_line_init
   add-zle-hook-widget -d line-pre-redraw _fmh_redraw
   (( $+functions[_fmc_disable] )) && _fmc_disable
-  local keymap key sequence widget binding
+  local keymap key sequence base widget binding
   for keymap in emacs viins; do
-    for key sequence widget in tab '^I' _fmh_tab escape '^[' _fmh_escape abort '^C' _fmh_abort paste '^[[200~' _fmh_paste help '^X?' _fmh_help right '^[[C' _fmh_right right-application '^[OC' _fmh_right; do
+    for key sequence base in tab '^I' _fmh_tab escape '^[' _fmh_escape abort '^C' _fmh_abort paste '^[[200~' _fmh_paste help '^X?' _fmh_help right '^[[C' _fmh_right right-application '^[OC' _fmh_right; do
+      widget=${base}_${keymap}
       binding=$(bindkey -M "$keymap" "$sequence")
-      [[ ${${(z)binding}[2]} == $widget ]] && bindkey -M "$keymap" "$sequence" "${_FMH_BINDINGS[$keymap:$key]}"
+      if [[ ${${(z)binding}[2]} == $widget ]]; then
+        if [[ ${_FMH_BINDINGS[$keymap:$key]} == undefined-key ]]; then
+          bindkey -M "$keymap" -r "$sequence"
+        else
+          bindkey -M "$keymap" "$sequence" "${_FMH_BINDINGS[$keymap:$key]}"
+        fi
+      fi
     done
   done
+  _FMH_DYNAMIC_ESCAPE=0; _FMH_ESCAPE_ARMED=0
   [[ ${functions[ask]:-} == 'fm-ask "$@"' ]] && unfunction ask
   unfunction fm-ask
   _FMH_ENABLED=0
@@ -218,12 +253,18 @@ add-zle-hook-widget line-init _fmh_line_init
 add-zle-hook-widget line-pre-redraw _fmh_redraw
 () {
   emulate -L zsh
-  local keymap key sequence widget binding
+  local keymap key sequence base widget binding
   for keymap in emacs viins; do
-    for key sequence widget in tab '^I' _fmh_tab escape '^[' _fmh_escape abort '^C' _fmh_abort paste '^[[200~' _fmh_paste help '^X?' _fmh_help right '^[[C' _fmh_right right-application '^[OC' _fmh_right; do
+    for key sequence base in tab '^I' _fmh_tab escape '^[' _fmh_escape abort '^C' _fmh_abort paste '^[[200~' _fmh_paste help '^X?' _fmh_help right '^[[C' _fmh_right right-application '^[OC' _fmh_right; do
+      widget=${base}_${keymap}
+      zle -N "$widget" "$base"
       binding=$(bindkey -M "$keymap" "$sequence")
       _FMH_BINDINGS[$keymap:$key]=${${(z)binding}[2]}
-      bindkey -M "$keymap" "$sequence" "$widget"
+      if [[ $keymap == emacs && $key == escape && ${_FMH_BINDINGS[$keymap:$key]} == undefined-key ]]; then
+        _FMH_DYNAMIC_ESCAPE=1
+      else
+        bindkey -M "$keymap" "$sequence" "$widget"
+      fi
     done
   done
 }
