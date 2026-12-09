@@ -1,7 +1,7 @@
 # Apple FM autocomplete: grey text that finishes the word being typed. Sourced by help.zsh, which owns Tab and Escape.
 # The shell starts no process per keystroke: it writes the line to the session socket and the session waits out the pause.
 zmodload zsh/net/socket 2>/dev/null || return 0
-typeset -g _FMC_FD=-1 _FMC_SUFFIX='' _FMC_STATE='' _FMC_SEEN=''
+typeset -g _FMC_FD=-1 _FMC_SUFFIX='' _FMC_STATE='' _FMC_SEEN='' _FMC_BUFFER=''
 typeset -g _FMC_DIR=${XDG_STATE_HOME:-$HOME/.local/state}/apple-fm-terminal
 
 _fmc_state() { REPLY=$PWD$'\x1f'$BUFFER$'\x1f'$CURSOR }
@@ -20,7 +20,11 @@ _fmc_redraw() {
   emulate -L zsh
   local REPLY; _fmc_state
   [[ $REPLY == $_FMC_SEEN ]] && return
-  _FMC_SEEN=$REPLY; _fmc_close; _fmc_clear
+  local previous_buffer=$_FMC_BUFFER
+  _FMC_SEEN=$REPLY; _FMC_BUFFER=$BUFFER
+  _fmc_close; _fmc_clear
+  # Don't immediately suggest the characters the user just deleted.
+  [[ $previous_buffer == "$BUFFER"?* ]] && return 0
   # On only while the switch file exists, so `fm-autocomplete off` reaches every open shell.
   [[ -e $_FMC_DIR/autocomplete-on && -z $_FMH_COMMAND && -z $POSTDISPLAY && $CURSOR -eq $#BUFFER ]] || return
   [[ $#BUFFER -ge 3 && $#BUFFER -le 400 && $BUFFER != [[:space:]]* && $BUFFER != *[[:cntrl:]]* ]] || return
@@ -54,7 +58,7 @@ _fmc_dismiss() {
   [[ -n $_FMC_SUFFIX ]] || return 1
   _fmc_clear; _fmc_count d; zle -R
 }
-_fmc_line_init() { _FMC_SEEN='' }
+_fmc_line_init() { _FMC_SEEN=''; _FMC_BUFFER='' }
 # Enter never accepts: the grey text is removed before the line runs.
 _fmc_line_finish() { _fmc_close; _fmc_clear; _FMC_SEEN='' }
 # Ctrl-C ends the line without line-finish, so without this the grey text stays in the scrollback (issue #12).
