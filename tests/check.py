@@ -474,6 +474,62 @@ class AutocompleteChecks(unittest.TestCase):
         self.assertEqual(shown("cat fmc_missing"), ("", ""))
         self.assertTrue(helper.SECRET.search("curl -H 'Authorization: x'"))
         self.assertTrue(helper.SECRET.search("export FOO=bar"))
+        # Unreadable PATH entry must not raise OSError into the plain-text completion socket.
+        unreadable = self.terminal.home / "no_read_dir"
+        unreadable.mkdir(mode=0o000)
+        old_path = os.environ.get("PATH", "")
+        try:
+            os.environ["PATH"] = f"{unreadable}:{old_path}"
+            self.assertEqual(shown("xarg"), ("s", "command"))
+        finally:
+            os.environ["PATH"] = old_path
+            unreadable.chmod(0o700)
+
+    def test_paste_ps2_and_ctrl_r_do_not_leave_or_trigger_suggestions(self):
+        t = self.terminal
+        t.command("fm-autocomplete on")
+        t.command("print fmc_un")
+        # Bracketed paste clears an active suggestion and does not suggest on pasted text.
+        t.send("print fmc_un")
+        t.read_until(b"ique_file.txt")
+        t.send(b"\x1b[200~_pasted\x1b[201~")
+        self.assertNotIn("ique_file.txt", t.drain(0.6))
+        self.assertIn("\r\nfmc_un_pasted\r\n", t.command(""))
+        t.send(b"\x1b[200~print fmc_un\x1b[201~")
+        self.assertNotIn("ique_file.txt", t.drain(0.7))
+        self.assertIn("\r\nfmc_un\r\n", t.command(""))
+        # PS2 continuation inside quotes must not trigger autocomplete.
+        t.send('print "line1\r')
+        t.drain(0.2)
+        t.send("cat fmc_un")
+        self.assertNotIn("ique_file.txt", t.drain(0.7))
+        t.send(b"\x03")
+        t.read_until(b"\x1b[?2004h")
+        # Ctrl-R clears an active grey suggestion before rendering bck-i-search.
+        t.send("print fmc_un")
+        t.read_until(b"ique_file.txt")
+        t.send(b"\x12")
+        isearch = t.drain(0.4)
+        self.assertGreaterEqual(isearch.split("bck-i-search")[0].count(" "), 13)
+        t.send(b"\x07")
+        t.drain(0.1)
+        t.send(b"\x03")
+        t.read_until(b"\x1b[?2004h")
+
+    def test_vi_burst_escape_enters_command_mode_cleanly(self):
+        with tempfile.TemporaryDirectory(prefix="fm-vi-esc-") as directory:
+            t = Terminal(Path(directory), "bindkey -v\n")
+            try:
+                (t.home / "fmc_unique_file.txt").touch()
+                t.command("cd && fm-autocomplete on")
+                # Typing followed immediately by Escape must enter vicmd, not be swallowed by autocomplete.
+                t.send("print fmc_un\x1b")
+                self.assertNotIn("ique_file.txt", t.drain(0.8))
+                t.send("aY")
+                t.drain(0.2)
+                self.assertIn("\r\nfmc_unY\r\n", t.command(""))
+            finally:
+                t.close()
 
 
 class ValidationChecks(unittest.TestCase):

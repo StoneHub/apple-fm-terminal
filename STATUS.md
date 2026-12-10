@@ -172,3 +172,29 @@ which the session, running as the shell's child, prevented (#28). The managed
 `.zshenv` block now execs the session; a session that cannot start replaces
 itself with an ordinary zsh. Checked in Terminal.app on 2026-12-08: a
 double-clicked `.command` ran within 2 s.
+
+
+## Issue #12 editing and autocomplete hardening (2026-12-09)
+
+Follow-up fixes on top of 0.3.0-preview.4 for typed-text garbling and editing
+glitches in Terminal.app (#12):
+
+- **PR #30 (`2f283d9`)**: suppress immediate autocomplete re-suggestion after
+  backspacing characters.
+- **PR #31 (`4b4aca9`)**: preserve outer PTY `termios` (including `iutf8`) on
+  the inner PTY, unbind bare `Escape` at rest in emacs mode, harden `ksharrays`
+  and `Ctrl-C` preview clearing.
+- **This slice (`fix/issue-12-editing-races`)**:
+  - Skip starting/displaying autocomplete while ZLE has queued input
+    (`PENDING` / `KEYS_QUEUED_COUNT`), an active region, a `PS2` continuation
+    (`PREBUFFER`), or a non-insert keymap (`vicmd`, `isearch`, `menuselect`).
+    Fixes a `vi`-mode race where fast typing followed by `Escape` got swallowed
+    by autocomplete instead of entering command mode, and avoids opening a
+    socket per keystroke during fast bursts.
+  - Clear grey autocomplete and `ask` previews on `isearch-update` (`Ctrl-R`)
+    and before bracketed paste (skipping the immediate post-paste redraw).
+  - Guard `os.listdir` over `PATH` and return an empty completion instead of
+    JSON `{"error": ...}` on the plain-text completion socket so errors can
+    never leak into `POSTDISPLAY`.
+
+Autocomplete remains opt-in (`fm-autocomplete on`, off by default).
