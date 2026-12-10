@@ -130,8 +130,14 @@ def complete_line(before, cwd, ask_model):
             or command.count('"') % 2 or command.count("'") % 2 or Path(typed[0]).name in RISKY):
         return "", ""
     if len(typed) == 1 and "/" not in word:
-        found = {name for folder in os.environ.get("PATH", "").split(":") if os.path.isdir(folder)
-                 for name in os.listdir(folder) if name.startswith(word)} | {b for b in BUILTINS if b.startswith(word)}
+        found = {b for b in BUILTINS if b.startswith(word)}
+        for folder in os.environ.get("PATH", "").split(":"):
+            if not folder:
+                continue
+            try:
+                found.update(name for name in os.listdir(folder) if name.startswith(word))
+            except OSError:
+                continue
         if word in found:
             return "", ""
         if len(found) == 1:
@@ -371,9 +377,10 @@ class Output:
 def serve(listener, session):
     def handle(conn):
         with conn:
+            action = None
+            data = b""
             try:
                 conn.settimeout(1)
-                data = b""
                 while b"\n" not in data and len(data) < 16000:
                     chunk = conn.recv(4096)
                     if not chunk:
@@ -414,7 +421,10 @@ def serve(listener, session):
             except (ValueError, OSError, TimeoutError) as error:
                 try:
                     conn.setblocking(True)
-                    conn.sendall(json.dumps({"error": str(error)}).encode() + b"\n")
+                    if action == "complete" or b'"action":"complete"' in data:
+                        conn.sendall(b"\n")
+                    else:
+                        conn.sendall(json.dumps({"error": str(error)}).encode() + b"\n")
                 except OSError:
                     pass
 

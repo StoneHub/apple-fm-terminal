@@ -211,9 +211,18 @@ _fmh_right() {
 }
 _fmh_paste() {
   emulate -L zsh
+  (( $+functions[_fmc_close] )) && _fmc_close
+  (( $+functions[_fmc_clear] )) && _fmc_clear
   _fmh_dismiss
   _FMH_PASTED=1
+  _FMC_SKIP_NEXT=1
   _fmh_original paste
+}
+_fmh_isearch_update() {
+  emulate -L zsh
+  (( $+functions[_fmc_close] )) && _fmc_close
+  (( $+functions[_fmc_clear] )) && _fmc_clear
+  _fmh_dismiss
 }
 
 apple-fm-help-disable() {
@@ -223,6 +232,7 @@ apple-fm-help-disable() {
   add-zsh-hook -d preexec _fmh_preexec; add-zsh-hook -d precmd _fmh_precmd
   add-zle-hook-widget -d line-init _fmh_line_init
   add-zle-hook-widget -d line-pre-redraw _fmh_redraw
+  add-zle-hook-widget -d isearch-update _fmh_isearch_update
   (( $+functions[_fmc_disable] )) && _fmc_disable
   local keymap key sequence base widget binding
   for keymap in emacs viins; do
@@ -248,9 +258,10 @@ autoload -Uz add-zsh-hook add-zle-hook-widget
 add-zsh-hook preexec _fmh_preexec
 add-zsh-hook precmd _fmh_precmd
 zle -N _fmh_help; zle -N _fmh_right; zle -N _fmh_tab; zle -N _fmh_escape; zle -N _fmh_abort; zle -N _fmh_paste
-zle -N _fmh_line_init; zle -N _fmh_redraw
+zle -N _fmh_line_init; zle -N _fmh_redraw; zle -N _fmh_isearch_update
 add-zle-hook-widget line-init _fmh_line_init
 add-zle-hook-widget line-pre-redraw _fmh_redraw
+add-zle-hook-widget isearch-update _fmh_isearch_update
 () {
   emulate -L zsh
   local keymap key sequence base widget binding

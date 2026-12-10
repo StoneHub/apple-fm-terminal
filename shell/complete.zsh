@@ -1,7 +1,7 @@
 # Apple FM autocomplete: grey text that finishes the word being typed. Sourced by help.zsh, which owns Tab and Escape.
 # The shell starts no process per keystroke: it writes the line to the session socket and the session waits out the pause.
 zmodload zsh/net/socket 2>/dev/null || return 0
-typeset -g _FMC_FD=-1 _FMC_SUFFIX='' _FMC_STATE='' _FMC_SEEN='' _FMC_BUFFER=''
+typeset -g _FMC_FD=-1 _FMC_SUFFIX='' _FMC_STATE='' _FMC_SEEN='' _FMC_BUFFER='' _FMC_SKIP_NEXT=0
 typeset -g _FMC_DIR=${XDG_STATE_HOME:-$HOME/.local/state}/apple-fm-terminal
 
 _fmc_state() { REPLY=$PWD$'\x1f'$BUFFER$'\x1f'$CURSOR }
@@ -22,15 +22,23 @@ _fmc_clear() {
 _fmc_redraw() {
   emulate -L zsh
   local REPLY; _fmc_state
+  if (( _FMC_SKIP_NEXT )); then
+    _FMC_SKIP_NEXT=0; _FMC_SEEN=$REPLY; _FMC_BUFFER=$BUFFER
+    _fmc_close; _fmc_clear
+    return 0
+  fi
   [[ $REPLY == $_FMC_SEEN ]] && return
   local previous_buffer=$_FMC_BUFFER
   _FMC_SEEN=$REPLY; _FMC_BUFFER=$BUFFER
   _fmc_close; _fmc_clear
   # Don't immediately suggest the characters the user just deleted.
   [[ $previous_buffer == "$BUFFER"?* ]] && return 0
+  # Skip while more input is queued (fast bursts, pending Escape/sequences) or outside normal line editing.
+  (( ! PENDING && ! KEYS_QUEUED_COUNT && ! REGION_ACTIVE )) || return
+  [[ -z $PREBUFFER && $CONTEXT == start && $KEYMAP == (main|emacs|viins) ]] || return
   # On only while the switch file exists, so `fm-autocomplete off` reaches every open shell.
   [[ -e $_FMC_DIR/autocomplete-on && -z $_FMH_COMMAND && -z $POSTDISPLAY && $CURSOR -eq $#BUFFER ]] || return
-  [[ $#BUFFER -ge 3 && $#BUFFER -le 400 && $BUFFER != [[:space:]]* && $BUFFER != *[[:cntrl:]]* ]] || return
+  [[ $#BUFFER -ge 3 && $#BUFFER -le 400 && $BUFFER != [[:space:]]* && $BUFFER != *[[:cntrl:]]* && $PWD != *[[:cntrl:]]* ]] || return
   zsocket $_FMH_SOCKET 2>/dev/null || return
   _FMC_FD=$REPLY; _FMC_STATE=$_FMC_SEEN
   local line=${BUFFER//\\/\\\\} cwd=${PWD//\\/\\\\}
@@ -42,6 +50,8 @@ _fmc_reply() {
   local suffix='' REPLY
   IFS= read -r -u $1 suffix 2>/dev/null
   _fmc_close; _fmc_state
+  (( ! PENDING && ! KEYS_QUEUED_COUNT && ! REGION_ACTIVE )) || return
+  [[ -z $PREBUFFER && $CONTEXT == start && $KEYMAP == (main|emacs|viins) ]] || return
   [[ -n $suffix && $suffix != *[[:cntrl:]]* && $REPLY == $_FMC_STATE && -z $POSTDISPLAY && -z $_FMH_COMMAND ]] || return
   _FMC_SUFFIX=$suffix; POSTDISPLAY=$suffix
   region_highlight+=( "$#BUFFER $(( $#BUFFER + $#suffix )) fg=8 memo=apple-fm" )
