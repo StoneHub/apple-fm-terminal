@@ -1,4 +1,4 @@
-# Apple FM Terminal 0.3.0-preview.4
+# Apple FM Terminal 0.3.0-preview.5
 
 Ask Apple's on-device model for help in your normal zsh session. No separate
 Python install, Xcode, Jot or API account is required. This preview includes its
@@ -9,6 +9,15 @@ inserts it, and a separate Enter executes it. Normal completion remains availabl
 Scripts never trigger help. Recent bounded session context stays in memory.
 The last three questions and answers are kept in memory so a follow-up question
 is understood; ask --clear forgets them. Each answer ends with how long it took.
+
+New in preview.5: terminal editing and opt-in autocomplete hardening (#12, #30,
+#31, #32). Preserves outer PTY `termios` (`iutf8`) for clean UTF-8/CJK
+backspacing, leaves bare `Escape` unbound at rest in emacs mode, stops
+autocomplete from immediately re-suggesting deleted characters, clears grey
+suggestions and `ask` previews on `Ctrl-C`, `Ctrl-R` (`isearch`), and bracketed
+paste, skips autocomplete during queued input bursts / `vi` `Escape` / `PS2`
+continuations, and prevents socket errors from leaking into the prompt.
+Autocomplete remains opt-in (`fm-autocomplete on`, off by default).
 
 New in preview.4: commands that Terminal types into a new tab now run.
 Double-clicked `.command` files and AppleScript `do script` windows opened but
@@ -26,7 +35,7 @@ options or new arguments.
 Requires a native Apple Silicon Mac running macOS 26 or later with Apple
 Intelligence enabled and its model downloaded. Install with:
 
-    sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.4/install.sh)"
+    sh -c "$(curl -fsSL https://github.com/StoneHub/apple-fm-terminal/releases/download/v0.3.0-preview.5/install.sh)"
 
 Complete the wizard and open a new Terminal tab. The package is not signed with
 a Developer ID and is not notarized; a notarized disk image is planned.
