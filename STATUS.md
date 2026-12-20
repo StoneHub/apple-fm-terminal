@@ -174,7 +174,7 @@ itself with an ordinary zsh. Checked in Terminal.app on 2026-12-08: a
 double-clicked `.command` ran within 2 s.
 
 
-## Issue #12 editing and autocomplete hardening (2026-12-09)
+## Issue #12 editing and autocomplete hardening (first shipped in 0.3.0-preview.5)
 
 Follow-up fixes on top of 0.3.0-preview.4 for typed-text garbling and editing
 glitches in Terminal.app (#12):
@@ -184,7 +184,7 @@ glitches in Terminal.app (#12):
 - **PR #31 (`4b4aca9`)**: preserve outer PTY `termios` (including `iutf8`) on
   the inner PTY, unbind bare `Escape` at rest in emacs mode, harden `ksharrays`
   and `Ctrl-C` preview clearing.
-- **This slice (`fix/issue-12-editing-races`)**:
+- **PR #32 (`e2a20b2`)**:
   - Skip starting/displaying autocomplete while ZLE has queued input
     (`PENDING` / `KEYS_QUEUED_COUNT`), an active region, a `PS2` continuation
     (`PREBUFFER`), or a non-insert keymap (`vicmd`, `isearch`, `menuselect`).
@@ -197,4 +197,8 @@ glitches in Terminal.app (#12):
     JSON `{"error": ...}` on the plain-text completion socket so errors can
     never leak into `POSTDISPLAY`.
 
+Verified on macOS 27.3 (26C60) on 2026-12-20: full automated suite (`check.py`
+28/28, `packaging.py` 1/1, `browser.py` 3/3, `preview.py` 3/3), 9/9 PTY stress
+scenarios, and live `Terminal.app` checks (both default off mode and isolated
+`fm-autocomplete on`, including Monroe's physical `Terminal.app` `git sta` check).
 Autocomplete remains opt-in (`fm-autocomplete on`, off by default).
