@@ -1,4 +1,12 @@
-# Terminal Ask 0.2.0 local preview
+# Terminal Ask status
+
+## Current release: `v0.3.0-preview.5` (2026-12-20)
+
+- Published script-install prerelease `v0.3.0-preview.5` (PR `#35`, `4de2e37`), verified on macOS 27.3 and installed locally at `~/.local/share/apple-fm-terminal`.
+- Issue `#12` (Terminal.app editing/garbling races) is closed; `fm-autocomplete` stays opt-in (off by default).
+- Open issues: `#17` (signed/notarized DMG & second-Mac gates only), `#24` (bash autocomplete), `#9`, `#3`.
+
+## Historical: Terminal Ask 0.2.0 local preview
 
 Outcome: integrate explicit help into normal zsh, using the existing AppleFM Swift
 library. The install wizard owns setup/removal; Tab insertion and Enter execution
